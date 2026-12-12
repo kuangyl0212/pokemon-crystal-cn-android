@@ -67,7 +67,7 @@ android {
         abortOnError false
     }
 
-    // Store libmain.so deflated inside the APK (~41 MB instead of ~108 MB).
+    // Store libmain.so deflated inside the APK (~38 MB instead of ~108 MB).
     // The library is extracted at install time by the platform package manager.
     packaging {
         jniLibs {
