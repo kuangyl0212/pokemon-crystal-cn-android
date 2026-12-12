@@ -1,0 +1,13 @@
+# Android / Gradle build output
+build/
+.cxx/
+.gradle/
+local.properties
+keystore.properties
+*.apk
+*.aab
+*.log
+
+# Worktrees / SDD scratch
+.worktrees/
+.superpowers/

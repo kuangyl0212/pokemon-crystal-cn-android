@@ -1,0 +1,78 @@
+plugins {
+    id 'com.android.application'
+}
+
+def sdl2SourceDir = providers.gradleProperty("SDL2_SOURCE_DIR").orNull ?: System.getenv("SDL2_SOURCE_DIR")
+if (!sdl2SourceDir) {
+    throw new GradleException("SDL2_SOURCE_DIR is required. Set the Gradle property or environment variable SDL2_SOURCE_DIR to an SDL2 source checkout.")
+}
+
+android {
+    namespace "com.hackintosh.crystalrecomp.cn"
+    compileSdk 34
+    ndkVersion "27.2.12479018"
+
+    defaultConfig {
+        applicationId "com.hackintosh.crystalrecomp.cn"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_shared", "-DSDL2_SOURCE_DIR=${sdl2SourceDir}"
+                abiFilters "arm64-v8a"
+            }
+        }
+    }
+
+    signingConfigs {
+        release {
+            def props = new Properties()
+            def propsFile = rootProject.file("keystore.properties")
+            if (propsFile.exists()) {
+                propsFile.withInputStream { props.load(it) }
+                storeFile file(props["storeFile"])
+                storePassword props["storePassword"]
+                keyAlias props["keyAlias"]
+                keyPassword props["keyPassword"]
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            signingConfig signingConfigs.release
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file("jni/CMakeLists.txt")
+        }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += [file("${sdl2SourceDir}/android-project/app/src/main/java")]
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    // Store libmain.so deflated inside the APK (~41 MB instead of ~108 MB).
+    // The library is extracted at install time by the platform package manager.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+}
+

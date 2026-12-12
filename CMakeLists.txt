@@ -1,0 +1,1022 @@
+cmake_minimum_required(VERSION 3.16)
+project(crystal_cn C CXX)
+
+include(CheckIPOSupported)
+
+# Set C standard
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+option(GBRECOMP_ENABLE_PERFORMANCE_COUNTERS "Compile generated/runtime performance counters" OFF)
+
+set(GBRECOMP_GENERATED_COMPILE_JOBS "8" CACHE STRING "Maximum concurrent generated-source compiles under Ninja; 0 disables the pool")
+
+# Migrate stale generated-project cache entries when the default profile changes.
+set(GBRECOMP_PROFILE_CACHE_VERSION "2")
+set(GBRECOMP_APPLIED_PROFILE_CACHE_VERSION "0" CACHE STRING "Internal generated-project profile version")
+if(NOT GBRECOMP_APPLIED_PROFILE_CACHE_VERSION STREQUAL GBRECOMP_PROFILE_CACHE_VERSION)
+    if(NOT DEFINED GBRECOMP_ENABLE_IPO)
+        set(GBRECOMP_ENABLE_IPO OFF CACHE BOOL "Enable interprocedural optimization/LTO for non-Debug builds" FORCE)
+    endif()
+    if(NOT DEFINED GBRECOMP_ENABLE_STRIP)
+        set(GBRECOMP_ENABLE_STRIP ON CACHE BOOL "Strip symbols from generated executables in non-Debug builds" FORCE)
+    endif()
+    if(NOT DEFINED GBRECOMP_GENERATED_OPT_LEVEL)
+        set(GBRECOMP_GENERATED_OPT_LEVEL "1" CACHE STRING "Optimization level for the generated ROM source files" FORCE)
+    endif()
+    set(GBRECOMP_APPLIED_PROFILE_CACHE_VERSION "${GBRECOMP_PROFILE_CACHE_VERSION}" CACHE STRING "Internal generated-project profile version" FORCE)
+endif()
+
+# Default to a smaller, iteration-friendly profile for generated projects.
+# Benchmark and release builds can still opt into Release/-O3/IPO explicitly.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE MinSizeRel CACHE STRING "Build type" FORCE)
+endif()
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        add_compile_options(-O0 -g)
+    elseif(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+        add_compile_options(-O2 -g)
+    elseif(CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+        add_compile_options(-Os)
+    else()
+        add_compile_options(-O3)
+    endif()
+    add_compile_options(-ffunction-sections -fdata-sections)
+endif()
+
+# Self-contained runtime snapshot embedded by gbrecomp
+set(GBRT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/runtime")
+
+# Find SDL2
+find_package(SDL2 REQUIRED)
+
+# Create runtime library with PPU and platform support
+add_library(gbrt STATIC
+    ${GBRT_DIR}/src/gbrt.c
+    ${GBRT_DIR}/src/gbrt_data_mod.c
+    ${GBRT_DIR}/src/gbrt_hash.c
+    ${GBRT_DIR}/src/gbrt_host_configuration.c
+    ${GBRT_DIR}/src/gbrt_port.c
+    ${GBRT_DIR}/src/gbrt_presentation.c
+    ${GBRT_DIR}/src/gbrt_semantic.c
+    ${GBRT_DIR}/src/differential.c
+    ${GBRT_DIR}/src/ppu.c
+    ${GBRT_DIR}/src/audio.c
+    ${GBRT_DIR}/src/audio_stats.c
+    ${GBRT_DIR}/src/interpreter.c
+    ${GBRT_DIR}/src/platform_sdl.cpp
+)
+
+# Vendored Dear ImGui subset
+target_sources(gbrt PRIVATE
+    ${GBRT_DIR}/vendor/imgui/imgui.cpp
+    ${GBRT_DIR}/vendor/imgui/imgui_draw.cpp
+    ${GBRT_DIR}/vendor/imgui/imgui_tables.cpp
+    ${GBRT_DIR}/vendor/imgui/imgui_widgets.cpp
+    ${GBRT_DIR}/vendor/imgui/backends/imgui_impl_sdl2.cpp
+    ${GBRT_DIR}/vendor/imgui/backends/imgui_impl_sdlrenderer2.cpp
+)
+target_include_directories(gbrt PUBLIC 
+    ${GBRT_DIR}/include
+    ${GBRT_DIR}/vendor/imgui
+)
+target_link_libraries(gbrt PUBLIC SDL2::SDL2)
+target_compile_definitions(gbrt PUBLIC GB_HAS_SDL2)
+
+if(GBRECOMP_ENABLE_PERFORMANCE_COUNTERS)
+    target_compile_definitions(gbrt PUBLIC GBRT_ENABLE_PERFORMANCE_COUNTERS)
+endif()
+
+# Main executable
+add_executable(crystal_cn
+    crystal_cn_main.c
+    crystal_cn.c
+    crystal_cn_dispatch_chunk_0.c
+    crystal_cn_dispatch_chunk_1.c
+    crystal_cn_dispatch_chunk_2.c
+    crystal_cn_dispatch_chunk_3.c
+    crystal_cn_dispatch_chunk_4.c
+    crystal_cn_dispatch_chunk_5.c
+    crystal_cn_dispatch_chunk_6.c
+    crystal_cn_dispatch_chunk_7.c
+    crystal_cn_dispatch_chunk_8.c
+    crystal_cn_dispatch_chunk_9.c
+    crystal_cn_dispatch_chunk_10.c
+    crystal_cn_dispatch_chunk_11.c
+    crystal_cn_dispatch_chunk_12.c
+    crystal_cn_dispatch_chunk_13.c
+    crystal_cn_dispatch_chunk_14.c
+    crystal_cn_dispatch_chunk_15.c
+    crystal_cn_dispatch_chunk_16.c
+    crystal_cn_dispatch_chunk_17.c
+    crystal_cn_dispatch_chunk_18.c
+    crystal_cn_dispatch_chunk_19.c
+    crystal_cn_dispatch_chunk_20.c
+    crystal_cn_dispatch_chunk_21.c
+    crystal_cn_dispatch_chunk_22.c
+    crystal_cn_dispatch_chunk_23.c
+    crystal_cn_dispatch_chunk_24.c
+    crystal_cn_dispatch_chunk_25.c
+    crystal_cn_dispatch_chunk_26.c
+    crystal_cn_dispatch_chunk_27.c
+    crystal_cn_dispatch_chunk_28.c
+    crystal_cn_dispatch_chunk_29.c
+    crystal_cn_dispatch_chunk_30.c
+    crystal_cn_dispatch_chunk_31.c
+    crystal_cn_dispatch_chunk_32.c
+    crystal_cn_dispatch_chunk_33.c
+    crystal_cn_dispatch_chunk_34.c
+    crystal_cn_dispatch_chunk_35.c
+    crystal_cn_dispatch_chunk_36.c
+    crystal_cn_dispatch_chunk_37.c
+    crystal_cn_dispatch_chunk_38.c
+    crystal_cn_dispatch_chunk_39.c
+    crystal_cn_dispatch_chunk_40.c
+    crystal_cn_dispatch_chunk_41.c
+    crystal_cn_dispatch_chunk_42.c
+    crystal_cn_dispatch_chunk_43.c
+    crystal_cn_dispatch_chunk_44.c
+    crystal_cn_dispatch_chunk_45.c
+    crystal_cn_dispatch_chunk_46.c
+    crystal_cn_dispatch_chunk_47.c
+    crystal_cn_dispatch_chunk_48.c
+    crystal_cn_dispatch_chunk_49.c
+    crystal_cn_dispatch_chunk_50.c
+    crystal_cn_dispatch_chunk_51.c
+    crystal_cn_dispatch_chunk_52.c
+    crystal_cn_dispatch_chunk_53.c
+    crystal_cn_dispatch_chunk_54.c
+    crystal_cn_dispatch_chunk_55.c
+    crystal_cn_dispatch_chunk_56.c
+    crystal_cn_dispatch_chunk_57.c
+    crystal_cn_dispatch_chunk_58.c
+    crystal_cn_dispatch_chunk_59.c
+    crystal_cn_dispatch_chunk_60.c
+    crystal_cn_dispatch_chunk_61.c
+    crystal_cn_dispatch_chunk_62.c
+    crystal_cn_dispatch_chunk_63.c
+    crystal_cn_dispatch_chunk_64.c
+    crystal_cn_dispatch_chunk_65.c
+    crystal_cn_dispatch_chunk_66.c
+    crystal_cn_dispatch_chunk_67.c
+    crystal_cn_dispatch_chunk_68.c
+    crystal_cn_funcs_0.c
+    crystal_cn_funcs_1.c
+    crystal_cn_funcs_2.c
+    crystal_cn_funcs_3.c
+    crystal_cn_funcs_4.c
+    crystal_cn_funcs_5.c
+    crystal_cn_funcs_6.c
+    crystal_cn_funcs_7.c
+    crystal_cn_funcs_8.c
+    crystal_cn_funcs_9.c
+    crystal_cn_funcs_10.c
+    crystal_cn_funcs_11.c
+    crystal_cn_funcs_12.c
+    crystal_cn_funcs_13.c
+    crystal_cn_funcs_14.c
+    crystal_cn_funcs_15.c
+    crystal_cn_funcs_16.c
+    crystal_cn_funcs_17.c
+    crystal_cn_funcs_18.c
+    crystal_cn_funcs_19.c
+    crystal_cn_funcs_20.c
+    crystal_cn_funcs_21.c
+    crystal_cn_funcs_22.c
+    crystal_cn_funcs_23.c
+    crystal_cn_funcs_24.c
+    crystal_cn_funcs_25.c
+    crystal_cn_funcs_26.c
+    crystal_cn_funcs_27.c
+    crystal_cn_funcs_28.c
+    crystal_cn_funcs_29.c
+    crystal_cn_funcs_30.c
+    crystal_cn_funcs_31.c
+    crystal_cn_funcs_32.c
+    crystal_cn_funcs_33.c
+    crystal_cn_funcs_34.c
+    crystal_cn_funcs_35.c
+    crystal_cn_funcs_36.c
+    crystal_cn_funcs_37.c
+    crystal_cn_funcs_38.c
+    crystal_cn_funcs_39.c
+    crystal_cn_funcs_40.c
+    crystal_cn_funcs_41.c
+    crystal_cn_funcs_42.c
+    crystal_cn_funcs_43.c
+    crystal_cn_funcs_44.c
+    crystal_cn_funcs_45.c
+    crystal_cn_funcs_46.c
+    crystal_cn_funcs_47.c
+    crystal_cn_funcs_48.c
+    crystal_cn_funcs_49.c
+    crystal_cn_funcs_50.c
+    crystal_cn_funcs_51.c
+    crystal_cn_funcs_52.c
+    crystal_cn_funcs_53.c
+    crystal_cn_funcs_54.c
+    crystal_cn_funcs_55.c
+    crystal_cn_funcs_56.c
+    crystal_cn_funcs_57.c
+    crystal_cn_funcs_58.c
+    crystal_cn_funcs_59.c
+    crystal_cn_funcs_60.c
+    crystal_cn_funcs_61.c
+    crystal_cn_funcs_62.c
+    crystal_cn_funcs_63.c
+    crystal_cn_funcs_64.c
+    crystal_cn_funcs_65.c
+    crystal_cn_funcs_66.c
+    crystal_cn_funcs_67.c
+    crystal_cn_funcs_68.c
+    crystal_cn_funcs_69.c
+    crystal_cn_funcs_70.c
+    crystal_cn_funcs_71.c
+    crystal_cn_funcs_72.c
+    crystal_cn_funcs_73.c
+    crystal_cn_funcs_74.c
+    crystal_cn_funcs_75.c
+    crystal_cn_funcs_76.c
+    crystal_cn_funcs_77.c
+    crystal_cn_funcs_78.c
+    crystal_cn_funcs_79.c
+    crystal_cn_funcs_80.c
+    crystal_cn_funcs_81.c
+    crystal_cn_funcs_82.c
+    crystal_cn_funcs_83.c
+    crystal_cn_funcs_84.c
+    crystal_cn_funcs_85.c
+    crystal_cn_funcs_86.c
+    crystal_cn_funcs_87.c
+    crystal_cn_funcs_88.c
+    crystal_cn_funcs_89.c
+    crystal_cn_funcs_90.c
+    crystal_cn_funcs_91.c
+    crystal_cn_funcs_92.c
+    crystal_cn_funcs_93.c
+    crystal_cn_funcs_94.c
+    crystal_cn_funcs_95.c
+    crystal_cn_funcs_96.c
+    crystal_cn_funcs_97.c
+    crystal_cn_funcs_98.c
+    crystal_cn_funcs_99.c
+    crystal_cn_funcs_100.c
+    crystal_cn_funcs_101.c
+    crystal_cn_funcs_102.c
+    crystal_cn_funcs_103.c
+    crystal_cn_funcs_104.c
+    crystal_cn_funcs_105.c
+    crystal_cn_funcs_106.c
+    crystal_cn_funcs_107.c
+    crystal_cn_funcs_108.c
+    crystal_cn_funcs_109.c
+    crystal_cn_funcs_110.c
+    crystal_cn_funcs_111.c
+    crystal_cn_funcs_112.c
+    crystal_cn_funcs_113.c
+    crystal_cn_funcs_114.c
+    crystal_cn_funcs_115.c
+    crystal_cn_funcs_116.c
+    crystal_cn_funcs_117.c
+    crystal_cn_funcs_118.c
+    crystal_cn_funcs_119.c
+    crystal_cn_funcs_120.c
+    crystal_cn_funcs_121.c
+    crystal_cn_funcs_122.c
+    crystal_cn_funcs_123.c
+    crystal_cn_funcs_124.c
+    crystal_cn_funcs_125.c
+    crystal_cn_funcs_126.c
+    crystal_cn_funcs_127.c
+    crystal_cn_funcs_128.c
+    crystal_cn_funcs_129.c
+    crystal_cn_funcs_130.c
+    crystal_cn_funcs_131.c
+    crystal_cn_funcs_132.c
+    crystal_cn_funcs_133.c
+    crystal_cn_funcs_134.c
+    crystal_cn_funcs_135.c
+    crystal_cn_funcs_136.c
+    crystal_cn_funcs_137.c
+    crystal_cn_funcs_138.c
+    crystal_cn_funcs_139.c
+    crystal_cn_funcs_140.c
+    crystal_cn_funcs_141.c
+    crystal_cn_funcs_142.c
+    crystal_cn_funcs_143.c
+    crystal_cn_funcs_144.c
+    crystal_cn_funcs_145.c
+    crystal_cn_funcs_146.c
+    crystal_cn_funcs_147.c
+    crystal_cn_funcs_148.c
+    crystal_cn_funcs_149.c
+    crystal_cn_funcs_150.c
+    crystal_cn_funcs_151.c
+    crystal_cn_funcs_152.c
+    crystal_cn_funcs_153.c
+    crystal_cn_funcs_154.c
+    crystal_cn_funcs_155.c
+    crystal_cn_funcs_156.c
+    crystal_cn_funcs_157.c
+    crystal_cn_funcs_158.c
+    crystal_cn_funcs_159.c
+    crystal_cn_funcs_160.c
+    crystal_cn_funcs_161.c
+    crystal_cn_funcs_162.c
+    crystal_cn_funcs_163.c
+    crystal_cn_funcs_164.c
+    crystal_cn_funcs_165.c
+    crystal_cn_funcs_166.c
+    crystal_cn_funcs_167.c
+    crystal_cn_funcs_168.c
+    crystal_cn_funcs_169.c
+    crystal_cn_funcs_170.c
+    crystal_cn_funcs_171.c
+    crystal_cn_funcs_172.c
+    crystal_cn_funcs_173.c
+    crystal_cn_funcs_174.c
+    crystal_cn_funcs_175.c
+    crystal_cn_funcs_176.c
+    crystal_cn_funcs_177.c
+    crystal_cn_funcs_178.c
+    crystal_cn_funcs_179.c
+    crystal_cn_funcs_180.c
+    crystal_cn_funcs_181.c
+    crystal_cn_funcs_182.c
+    crystal_cn_funcs_183.c
+    crystal_cn_funcs_184.c
+    crystal_cn_funcs_185.c
+    crystal_cn_funcs_186.c
+    crystal_cn_funcs_187.c
+    crystal_cn_funcs_188.c
+    crystal_cn_funcs_189.c
+    crystal_cn_funcs_190.c
+    crystal_cn_funcs_191.c
+    crystal_cn_funcs_192.c
+    crystal_cn_funcs_193.c
+    crystal_cn_funcs_194.c
+    crystal_cn_funcs_195.c
+    crystal_cn_funcs_196.c
+    crystal_cn_funcs_197.c
+    crystal_cn_funcs_198.c
+    crystal_cn_funcs_199.c
+    crystal_cn_funcs_200.c
+    crystal_cn_funcs_201.c
+    crystal_cn_funcs_202.c
+    crystal_cn_funcs_203.c
+    crystal_cn_funcs_204.c
+    crystal_cn_funcs_205.c
+    crystal_cn_funcs_206.c
+    crystal_cn_funcs_207.c
+    crystal_cn_funcs_208.c
+    crystal_cn_funcs_209.c
+    crystal_cn_funcs_210.c
+    crystal_cn_funcs_211.c
+    crystal_cn_funcs_212.c
+    crystal_cn_funcs_213.c
+    crystal_cn_funcs_214.c
+    crystal_cn_funcs_215.c
+    crystal_cn_funcs_216.c
+    crystal_cn_funcs_217.c
+    crystal_cn_funcs_218.c
+    crystal_cn_funcs_219.c
+    crystal_cn_funcs_220.c
+    crystal_cn_funcs_221.c
+    crystal_cn_funcs_222.c
+    crystal_cn_funcs_223.c
+    crystal_cn_funcs_224.c
+    crystal_cn_funcs_225.c
+    crystal_cn_funcs_226.c
+    crystal_cn_funcs_227.c
+    crystal_cn_funcs_228.c
+    crystal_cn_funcs_229.c
+    crystal_cn_funcs_230.c
+    crystal_cn_funcs_231.c
+    crystal_cn_funcs_232.c
+    crystal_cn_funcs_233.c
+    crystal_cn_funcs_234.c
+    crystal_cn_funcs_235.c
+    crystal_cn_funcs_236.c
+    crystal_cn_funcs_237.c
+    crystal_cn_funcs_238.c
+    crystal_cn_funcs_239.c
+    crystal_cn_funcs_240.c
+    crystal_cn_funcs_241.c
+    crystal_cn_funcs_242.c
+    crystal_cn_funcs_243.c
+    crystal_cn_funcs_244.c
+    crystal_cn_funcs_245.c
+    crystal_cn_funcs_246.c
+    crystal_cn_funcs_247.c
+    crystal_cn_funcs_248.c
+    crystal_cn_funcs_249.c
+    crystal_cn_funcs_250.c
+    crystal_cn_funcs_251.c
+    crystal_cn_funcs_252.c
+    crystal_cn_funcs_253.c
+    crystal_cn_funcs_254.c
+    crystal_cn_funcs_255.c
+    crystal_cn_funcs_256.c
+    crystal_cn_funcs_257.c
+    crystal_cn_funcs_258.c
+    crystal_cn_funcs_259.c
+    crystal_cn_funcs_260.c
+    crystal_cn_funcs_261.c
+    crystal_cn_funcs_262.c
+    crystal_cn_funcs_263.c
+    crystal_cn_funcs_264.c
+    crystal_cn_funcs_265.c
+    crystal_cn_funcs_266.c
+    crystal_cn_funcs_267.c
+    crystal_cn_funcs_268.c
+    crystal_cn_funcs_269.c
+    crystal_cn_funcs_270.c
+    crystal_cn_funcs_271.c
+    crystal_cn_funcs_272.c
+    crystal_cn_funcs_273.c
+    crystal_cn_funcs_274.c
+    crystal_cn_funcs_275.c
+    crystal_cn_funcs_276.c
+    crystal_cn_funcs_277.c
+    crystal_cn_funcs_278.c
+    crystal_cn_funcs_279.c
+    crystal_cn_funcs_280.c
+    crystal_cn_funcs_281.c
+    crystal_cn_funcs_282.c
+    crystal_cn_funcs_283.c
+    crystal_cn_funcs_284.c
+    crystal_cn_funcs_285.c
+    crystal_cn_funcs_286.c
+    crystal_cn_funcs_287.c
+    crystal_cn_funcs_288.c
+    crystal_cn_funcs_289.c
+    crystal_cn_funcs_290.c
+    crystal_cn_funcs_291.c
+    crystal_cn_funcs_292.c
+    crystal_cn_funcs_293.c
+    crystal_cn_funcs_294.c
+    crystal_cn_funcs_295.c
+    crystal_cn_funcs_296.c
+    crystal_cn_funcs_297.c
+    crystal_cn_funcs_298.c
+    crystal_cn_funcs_299.c
+    crystal_cn_funcs_300.c
+    crystal_cn_funcs_301.c
+    crystal_cn_funcs_302.c
+    crystal_cn_funcs_303.c
+    crystal_cn_funcs_304.c
+    crystal_cn_funcs_305.c
+    crystal_cn_funcs_306.c
+    crystal_cn_funcs_307.c
+    crystal_cn_funcs_308.c
+    crystal_cn_funcs_309.c
+    crystal_cn_funcs_310.c
+    crystal_cn_funcs_311.c
+    crystal_cn_funcs_312.c
+    crystal_cn_funcs_313.c
+    crystal_cn_funcs_314.c
+    crystal_cn_funcs_315.c
+    crystal_cn_funcs_316.c
+    crystal_cn_funcs_317.c
+    crystal_cn_funcs_318.c
+    crystal_cn_funcs_319.c
+    crystal_cn_funcs_320.c
+    crystal_cn_funcs_321.c
+    crystal_cn_funcs_322.c
+    crystal_cn_funcs_323.c
+    crystal_cn_funcs_324.c
+    crystal_cn_funcs_325.c
+    crystal_cn_funcs_326.c
+    crystal_cn_funcs_327.c
+    crystal_cn_funcs_328.c
+    crystal_cn_funcs_329.c
+    crystal_cn_funcs_330.c
+    crystal_cn_funcs_331.c
+    crystal_cn_funcs_332.c
+    crystal_cn_funcs_333.c
+    crystal_cn_funcs_334.c
+    crystal_cn_funcs_335.c
+    crystal_cn_funcs_336.c
+    crystal_cn_funcs_337.c
+    crystal_cn_funcs_338.c
+    crystal_cn_funcs_339.c
+    crystal_cn_funcs_340.c
+    crystal_cn_funcs_341.c
+    crystal_cn_funcs_342.c
+    crystal_cn_funcs_343.c
+    crystal_cn_funcs_344.c
+    crystal_cn_funcs_345.c
+    crystal_cn_funcs_346.c
+    crystal_cn_funcs_347.c
+    crystal_cn_funcs_348.c
+    crystal_cn_funcs_349.c
+    crystal_cn_funcs_350.c
+    crystal_cn_funcs_351.c
+    crystal_cn_funcs_352.c
+    crystal_cn_funcs_353.c
+    crystal_cn_funcs_354.c
+    crystal_cn_funcs_355.c
+    crystal_cn_funcs_356.c
+    crystal_cn_funcs_357.c
+    crystal_cn_rom.c
+)
+
+# Large generated translation units are memory-intensive. Keep runtime/UI
+# compilation parallel while bounding only the generated executable target.
+if(CMAKE_GENERATOR MATCHES "Ninja" AND GBRECOMP_GENERATED_COMPILE_JOBS MATCHES "^[1-9][0-9]*$")
+    set_property(GLOBAL APPEND PROPERTY JOB_POOLS "gbrecomp_generated_compile_pool=${GBRECOMP_GENERATED_COMPILE_JOBS}")
+    set_property(TARGET crystal_cn PROPERTY JOB_POOL_COMPILE gbrecomp_generated_compile_pool)
+endif()
+
+# Generated ROM code defaults to a smaller manual-testing profile.
+# Raise the optimization level or enable IPO/LTO explicitly for benchmark/release builds.
+set(GBRECOMP_GENERATED_OPT_LEVEL "1" CACHE STRING "Optimization level for the generated ROM source files")
+set_property(CACHE GBRECOMP_GENERATED_OPT_LEVEL PROPERTY STRINGS 0 1 2 3)
+option(GBRECOMP_ENABLE_IPO "Enable interprocedural optimization/LTO for non-Debug builds" OFF)
+option(GBRECOMP_ENABLE_STRIP "Strip symbols from generated executables in non-Debug builds" ON)
+set(GBRECOMP_GENERATED_SOURCES
+    crystal_cn.c
+    crystal_cn_dispatch_chunk_0.c
+    crystal_cn_dispatch_chunk_1.c
+    crystal_cn_dispatch_chunk_2.c
+    crystal_cn_dispatch_chunk_3.c
+    crystal_cn_dispatch_chunk_4.c
+    crystal_cn_dispatch_chunk_5.c
+    crystal_cn_dispatch_chunk_6.c
+    crystal_cn_dispatch_chunk_7.c
+    crystal_cn_dispatch_chunk_8.c
+    crystal_cn_dispatch_chunk_9.c
+    crystal_cn_dispatch_chunk_10.c
+    crystal_cn_dispatch_chunk_11.c
+    crystal_cn_dispatch_chunk_12.c
+    crystal_cn_dispatch_chunk_13.c
+    crystal_cn_dispatch_chunk_14.c
+    crystal_cn_dispatch_chunk_15.c
+    crystal_cn_dispatch_chunk_16.c
+    crystal_cn_dispatch_chunk_17.c
+    crystal_cn_dispatch_chunk_18.c
+    crystal_cn_dispatch_chunk_19.c
+    crystal_cn_dispatch_chunk_20.c
+    crystal_cn_dispatch_chunk_21.c
+    crystal_cn_dispatch_chunk_22.c
+    crystal_cn_dispatch_chunk_23.c
+    crystal_cn_dispatch_chunk_24.c
+    crystal_cn_dispatch_chunk_25.c
+    crystal_cn_dispatch_chunk_26.c
+    crystal_cn_dispatch_chunk_27.c
+    crystal_cn_dispatch_chunk_28.c
+    crystal_cn_dispatch_chunk_29.c
+    crystal_cn_dispatch_chunk_30.c
+    crystal_cn_dispatch_chunk_31.c
+    crystal_cn_dispatch_chunk_32.c
+    crystal_cn_dispatch_chunk_33.c
+    crystal_cn_dispatch_chunk_34.c
+    crystal_cn_dispatch_chunk_35.c
+    crystal_cn_dispatch_chunk_36.c
+    crystal_cn_dispatch_chunk_37.c
+    crystal_cn_dispatch_chunk_38.c
+    crystal_cn_dispatch_chunk_39.c
+    crystal_cn_dispatch_chunk_40.c
+    crystal_cn_dispatch_chunk_41.c
+    crystal_cn_dispatch_chunk_42.c
+    crystal_cn_dispatch_chunk_43.c
+    crystal_cn_dispatch_chunk_44.c
+    crystal_cn_dispatch_chunk_45.c
+    crystal_cn_dispatch_chunk_46.c
+    crystal_cn_dispatch_chunk_47.c
+    crystal_cn_dispatch_chunk_48.c
+    crystal_cn_dispatch_chunk_49.c
+    crystal_cn_dispatch_chunk_50.c
+    crystal_cn_dispatch_chunk_51.c
+    crystal_cn_dispatch_chunk_52.c
+    crystal_cn_dispatch_chunk_53.c
+    crystal_cn_dispatch_chunk_54.c
+    crystal_cn_dispatch_chunk_55.c
+    crystal_cn_dispatch_chunk_56.c
+    crystal_cn_dispatch_chunk_57.c
+    crystal_cn_dispatch_chunk_58.c
+    crystal_cn_dispatch_chunk_59.c
+    crystal_cn_dispatch_chunk_60.c
+    crystal_cn_dispatch_chunk_61.c
+    crystal_cn_dispatch_chunk_62.c
+    crystal_cn_dispatch_chunk_63.c
+    crystal_cn_dispatch_chunk_64.c
+    crystal_cn_dispatch_chunk_65.c
+    crystal_cn_dispatch_chunk_66.c
+    crystal_cn_dispatch_chunk_67.c
+    crystal_cn_dispatch_chunk_68.c
+    crystal_cn_funcs_0.c
+    crystal_cn_funcs_1.c
+    crystal_cn_funcs_2.c
+    crystal_cn_funcs_3.c
+    crystal_cn_funcs_4.c
+    crystal_cn_funcs_5.c
+    crystal_cn_funcs_6.c
+    crystal_cn_funcs_7.c
+    crystal_cn_funcs_8.c
+    crystal_cn_funcs_9.c
+    crystal_cn_funcs_10.c
+    crystal_cn_funcs_11.c
+    crystal_cn_funcs_12.c
+    crystal_cn_funcs_13.c
+    crystal_cn_funcs_14.c
+    crystal_cn_funcs_15.c
+    crystal_cn_funcs_16.c
+    crystal_cn_funcs_17.c
+    crystal_cn_funcs_18.c
+    crystal_cn_funcs_19.c
+    crystal_cn_funcs_20.c
+    crystal_cn_funcs_21.c
+    crystal_cn_funcs_22.c
+    crystal_cn_funcs_23.c
+    crystal_cn_funcs_24.c
+    crystal_cn_funcs_25.c
+    crystal_cn_funcs_26.c
+    crystal_cn_funcs_27.c
+    crystal_cn_funcs_28.c
+    crystal_cn_funcs_29.c
+    crystal_cn_funcs_30.c
+    crystal_cn_funcs_31.c
+    crystal_cn_funcs_32.c
+    crystal_cn_funcs_33.c
+    crystal_cn_funcs_34.c
+    crystal_cn_funcs_35.c
+    crystal_cn_funcs_36.c
+    crystal_cn_funcs_37.c
+    crystal_cn_funcs_38.c
+    crystal_cn_funcs_39.c
+    crystal_cn_funcs_40.c
+    crystal_cn_funcs_41.c
+    crystal_cn_funcs_42.c
+    crystal_cn_funcs_43.c
+    crystal_cn_funcs_44.c
+    crystal_cn_funcs_45.c
+    crystal_cn_funcs_46.c
+    crystal_cn_funcs_47.c
+    crystal_cn_funcs_48.c
+    crystal_cn_funcs_49.c
+    crystal_cn_funcs_50.c
+    crystal_cn_funcs_51.c
+    crystal_cn_funcs_52.c
+    crystal_cn_funcs_53.c
+    crystal_cn_funcs_54.c
+    crystal_cn_funcs_55.c
+    crystal_cn_funcs_56.c
+    crystal_cn_funcs_57.c
+    crystal_cn_funcs_58.c
+    crystal_cn_funcs_59.c
+    crystal_cn_funcs_60.c
+    crystal_cn_funcs_61.c
+    crystal_cn_funcs_62.c
+    crystal_cn_funcs_63.c
+    crystal_cn_funcs_64.c
+    crystal_cn_funcs_65.c
+    crystal_cn_funcs_66.c
+    crystal_cn_funcs_67.c
+    crystal_cn_funcs_68.c
+    crystal_cn_funcs_69.c
+    crystal_cn_funcs_70.c
+    crystal_cn_funcs_71.c
+    crystal_cn_funcs_72.c
+    crystal_cn_funcs_73.c
+    crystal_cn_funcs_74.c
+    crystal_cn_funcs_75.c
+    crystal_cn_funcs_76.c
+    crystal_cn_funcs_77.c
+    crystal_cn_funcs_78.c
+    crystal_cn_funcs_79.c
+    crystal_cn_funcs_80.c
+    crystal_cn_funcs_81.c
+    crystal_cn_funcs_82.c
+    crystal_cn_funcs_83.c
+    crystal_cn_funcs_84.c
+    crystal_cn_funcs_85.c
+    crystal_cn_funcs_86.c
+    crystal_cn_funcs_87.c
+    crystal_cn_funcs_88.c
+    crystal_cn_funcs_89.c
+    crystal_cn_funcs_90.c
+    crystal_cn_funcs_91.c
+    crystal_cn_funcs_92.c
+    crystal_cn_funcs_93.c
+    crystal_cn_funcs_94.c
+    crystal_cn_funcs_95.c
+    crystal_cn_funcs_96.c
+    crystal_cn_funcs_97.c
+    crystal_cn_funcs_98.c
+    crystal_cn_funcs_99.c
+    crystal_cn_funcs_100.c
+    crystal_cn_funcs_101.c
+    crystal_cn_funcs_102.c
+    crystal_cn_funcs_103.c
+    crystal_cn_funcs_104.c
+    crystal_cn_funcs_105.c
+    crystal_cn_funcs_106.c
+    crystal_cn_funcs_107.c
+    crystal_cn_funcs_108.c
+    crystal_cn_funcs_109.c
+    crystal_cn_funcs_110.c
+    crystal_cn_funcs_111.c
+    crystal_cn_funcs_112.c
+    crystal_cn_funcs_113.c
+    crystal_cn_funcs_114.c
+    crystal_cn_funcs_115.c
+    crystal_cn_funcs_116.c
+    crystal_cn_funcs_117.c
+    crystal_cn_funcs_118.c
+    crystal_cn_funcs_119.c
+    crystal_cn_funcs_120.c
+    crystal_cn_funcs_121.c
+    crystal_cn_funcs_122.c
+    crystal_cn_funcs_123.c
+    crystal_cn_funcs_124.c
+    crystal_cn_funcs_125.c
+    crystal_cn_funcs_126.c
+    crystal_cn_funcs_127.c
+    crystal_cn_funcs_128.c
+    crystal_cn_funcs_129.c
+    crystal_cn_funcs_130.c
+    crystal_cn_funcs_131.c
+    crystal_cn_funcs_132.c
+    crystal_cn_funcs_133.c
+    crystal_cn_funcs_134.c
+    crystal_cn_funcs_135.c
+    crystal_cn_funcs_136.c
+    crystal_cn_funcs_137.c
+    crystal_cn_funcs_138.c
+    crystal_cn_funcs_139.c
+    crystal_cn_funcs_140.c
+    crystal_cn_funcs_141.c
+    crystal_cn_funcs_142.c
+    crystal_cn_funcs_143.c
+    crystal_cn_funcs_144.c
+    crystal_cn_funcs_145.c
+    crystal_cn_funcs_146.c
+    crystal_cn_funcs_147.c
+    crystal_cn_funcs_148.c
+    crystal_cn_funcs_149.c
+    crystal_cn_funcs_150.c
+    crystal_cn_funcs_151.c
+    crystal_cn_funcs_152.c
+    crystal_cn_funcs_153.c
+    crystal_cn_funcs_154.c
+    crystal_cn_funcs_155.c
+    crystal_cn_funcs_156.c
+    crystal_cn_funcs_157.c
+    crystal_cn_funcs_158.c
+    crystal_cn_funcs_159.c
+    crystal_cn_funcs_160.c
+    crystal_cn_funcs_161.c
+    crystal_cn_funcs_162.c
+    crystal_cn_funcs_163.c
+    crystal_cn_funcs_164.c
+    crystal_cn_funcs_165.c
+    crystal_cn_funcs_166.c
+    crystal_cn_funcs_167.c
+    crystal_cn_funcs_168.c
+    crystal_cn_funcs_169.c
+    crystal_cn_funcs_170.c
+    crystal_cn_funcs_171.c
+    crystal_cn_funcs_172.c
+    crystal_cn_funcs_173.c
+    crystal_cn_funcs_174.c
+    crystal_cn_funcs_175.c
+    crystal_cn_funcs_176.c
+    crystal_cn_funcs_177.c
+    crystal_cn_funcs_178.c
+    crystal_cn_funcs_179.c
+    crystal_cn_funcs_180.c
+    crystal_cn_funcs_181.c
+    crystal_cn_funcs_182.c
+    crystal_cn_funcs_183.c
+    crystal_cn_funcs_184.c
+    crystal_cn_funcs_185.c
+    crystal_cn_funcs_186.c
+    crystal_cn_funcs_187.c
+    crystal_cn_funcs_188.c
+    crystal_cn_funcs_189.c
+    crystal_cn_funcs_190.c
+    crystal_cn_funcs_191.c
+    crystal_cn_funcs_192.c
+    crystal_cn_funcs_193.c
+    crystal_cn_funcs_194.c
+    crystal_cn_funcs_195.c
+    crystal_cn_funcs_196.c
+    crystal_cn_funcs_197.c
+    crystal_cn_funcs_198.c
+    crystal_cn_funcs_199.c
+    crystal_cn_funcs_200.c
+    crystal_cn_funcs_201.c
+    crystal_cn_funcs_202.c
+    crystal_cn_funcs_203.c
+    crystal_cn_funcs_204.c
+    crystal_cn_funcs_205.c
+    crystal_cn_funcs_206.c
+    crystal_cn_funcs_207.c
+    crystal_cn_funcs_208.c
+    crystal_cn_funcs_209.c
+    crystal_cn_funcs_210.c
+    crystal_cn_funcs_211.c
+    crystal_cn_funcs_212.c
+    crystal_cn_funcs_213.c
+    crystal_cn_funcs_214.c
+    crystal_cn_funcs_215.c
+    crystal_cn_funcs_216.c
+    crystal_cn_funcs_217.c
+    crystal_cn_funcs_218.c
+    crystal_cn_funcs_219.c
+    crystal_cn_funcs_220.c
+    crystal_cn_funcs_221.c
+    crystal_cn_funcs_222.c
+    crystal_cn_funcs_223.c
+    crystal_cn_funcs_224.c
+    crystal_cn_funcs_225.c
+    crystal_cn_funcs_226.c
+    crystal_cn_funcs_227.c
+    crystal_cn_funcs_228.c
+    crystal_cn_funcs_229.c
+    crystal_cn_funcs_230.c
+    crystal_cn_funcs_231.c
+    crystal_cn_funcs_232.c
+    crystal_cn_funcs_233.c
+    crystal_cn_funcs_234.c
+    crystal_cn_funcs_235.c
+    crystal_cn_funcs_236.c
+    crystal_cn_funcs_237.c
+    crystal_cn_funcs_238.c
+    crystal_cn_funcs_239.c
+    crystal_cn_funcs_240.c
+    crystal_cn_funcs_241.c
+    crystal_cn_funcs_242.c
+    crystal_cn_funcs_243.c
+    crystal_cn_funcs_244.c
+    crystal_cn_funcs_245.c
+    crystal_cn_funcs_246.c
+    crystal_cn_funcs_247.c
+    crystal_cn_funcs_248.c
+    crystal_cn_funcs_249.c
+    crystal_cn_funcs_250.c
+    crystal_cn_funcs_251.c
+    crystal_cn_funcs_252.c
+    crystal_cn_funcs_253.c
+    crystal_cn_funcs_254.c
+    crystal_cn_funcs_255.c
+    crystal_cn_funcs_256.c
+    crystal_cn_funcs_257.c
+    crystal_cn_funcs_258.c
+    crystal_cn_funcs_259.c
+    crystal_cn_funcs_260.c
+    crystal_cn_funcs_261.c
+    crystal_cn_funcs_262.c
+    crystal_cn_funcs_263.c
+    crystal_cn_funcs_264.c
+    crystal_cn_funcs_265.c
+    crystal_cn_funcs_266.c
+    crystal_cn_funcs_267.c
+    crystal_cn_funcs_268.c
+    crystal_cn_funcs_269.c
+    crystal_cn_funcs_270.c
+    crystal_cn_funcs_271.c
+    crystal_cn_funcs_272.c
+    crystal_cn_funcs_273.c
+    crystal_cn_funcs_274.c
+    crystal_cn_funcs_275.c
+    crystal_cn_funcs_276.c
+    crystal_cn_funcs_277.c
+    crystal_cn_funcs_278.c
+    crystal_cn_funcs_279.c
+    crystal_cn_funcs_280.c
+    crystal_cn_funcs_281.c
+    crystal_cn_funcs_282.c
+    crystal_cn_funcs_283.c
+    crystal_cn_funcs_284.c
+    crystal_cn_funcs_285.c
+    crystal_cn_funcs_286.c
+    crystal_cn_funcs_287.c
+    crystal_cn_funcs_288.c
+    crystal_cn_funcs_289.c
+    crystal_cn_funcs_290.c
+    crystal_cn_funcs_291.c
+    crystal_cn_funcs_292.c
+    crystal_cn_funcs_293.c
+    crystal_cn_funcs_294.c
+    crystal_cn_funcs_295.c
+    crystal_cn_funcs_296.c
+    crystal_cn_funcs_297.c
+    crystal_cn_funcs_298.c
+    crystal_cn_funcs_299.c
+    crystal_cn_funcs_300.c
+    crystal_cn_funcs_301.c
+    crystal_cn_funcs_302.c
+    crystal_cn_funcs_303.c
+    crystal_cn_funcs_304.c
+    crystal_cn_funcs_305.c
+    crystal_cn_funcs_306.c
+    crystal_cn_funcs_307.c
+    crystal_cn_funcs_308.c
+    crystal_cn_funcs_309.c
+    crystal_cn_funcs_310.c
+    crystal_cn_funcs_311.c
+    crystal_cn_funcs_312.c
+    crystal_cn_funcs_313.c
+    crystal_cn_funcs_314.c
+    crystal_cn_funcs_315.c
+    crystal_cn_funcs_316.c
+    crystal_cn_funcs_317.c
+    crystal_cn_funcs_318.c
+    crystal_cn_funcs_319.c
+    crystal_cn_funcs_320.c
+    crystal_cn_funcs_321.c
+    crystal_cn_funcs_322.c
+    crystal_cn_funcs_323.c
+    crystal_cn_funcs_324.c
+    crystal_cn_funcs_325.c
+    crystal_cn_funcs_326.c
+    crystal_cn_funcs_327.c
+    crystal_cn_funcs_328.c
+    crystal_cn_funcs_329.c
+    crystal_cn_funcs_330.c
+    crystal_cn_funcs_331.c
+    crystal_cn_funcs_332.c
+    crystal_cn_funcs_333.c
+    crystal_cn_funcs_334.c
+    crystal_cn_funcs_335.c
+    crystal_cn_funcs_336.c
+    crystal_cn_funcs_337.c
+    crystal_cn_funcs_338.c
+    crystal_cn_funcs_339.c
+    crystal_cn_funcs_340.c
+    crystal_cn_funcs_341.c
+    crystal_cn_funcs_342.c
+    crystal_cn_funcs_343.c
+    crystal_cn_funcs_344.c
+    crystal_cn_funcs_345.c
+    crystal_cn_funcs_346.c
+    crystal_cn_funcs_347.c
+    crystal_cn_funcs_348.c
+    crystal_cn_funcs_349.c
+    crystal_cn_funcs_350.c
+    crystal_cn_funcs_351.c
+    crystal_cn_funcs_352.c
+    crystal_cn_funcs_353.c
+    crystal_cn_funcs_354.c
+    crystal_cn_funcs_355.c
+    crystal_cn_funcs_356.c
+    crystal_cn_funcs_357.c
+)
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    if(MSVC)
+        if(GBRECOMP_GENERATED_OPT_LEVEL STREQUAL "0")
+            set(GBRECOMP_GENERATED_OPT_FLAG "/Od")
+        elseif(GBRECOMP_GENERATED_OPT_LEVEL STREQUAL "1")
+            set(GBRECOMP_GENERATED_OPT_FLAG "/O1")
+        else()
+            set(GBRECOMP_GENERATED_OPT_FLAG "/O2")
+        endif()
+        set_source_files_properties(${GBRECOMP_GENERATED_SOURCES} PROPERTIES COMPILE_OPTIONS "${GBRECOMP_GENERATED_OPT_FLAG}")
+    else()
+        set_source_files_properties(${GBRECOMP_GENERATED_SOURCES} PROPERTIES COMPILE_OPTIONS "-O${GBRECOMP_GENERATED_OPT_LEVEL}")
+    endif()
+endif()
+
+if(NOT MSVC AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    if(APPLE)
+        target_link_options(gbrt PRIVATE -Wl,-dead_strip)
+        target_link_options(crystal_cn PRIVATE -Wl,-dead_strip)
+    else()
+        target_link_options(gbrt PRIVATE -Wl,--gc-sections)
+        target_link_options(crystal_cn PRIVATE -Wl,--gc-sections)
+    endif()
+endif()
+
+if(GBRECOMP_ENABLE_IPO AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    check_ipo_supported(RESULT GBRECOMP_IPO_SUPPORTED OUTPUT GBRECOMP_IPO_ERROR)
+    if(GBRECOMP_IPO_SUPPORTED)
+        set_property(TARGET gbrt PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+        set_property(TARGET crystal_cn PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+    else()
+        message(STATUS "GB Recompiled: IPO/LTO not enabled (${GBRECOMP_IPO_ERROR})")
+    endif()
+endif()
+
+target_link_libraries(crystal_cn gbrt)
+if(TARGET SDL2::SDL2main)
+    target_link_libraries(crystal_cn SDL2::SDL2main)
+elseif(TARGET SDL2main)
+    target_link_libraries(crystal_cn SDL2main)
+endif()
+if(GBRECOMP_ENABLE_STRIP AND NOT MSVC AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    if(APPLE)
+        add_custom_command(TARGET crystal_cn POST_BUILD
+            COMMAND ${CMAKE_STRIP} -Sx $<TARGET_FILE:crystal_cn>
+            VERBATIM)
+    elseif(CMAKE_STRIP)
+        add_custom_command(TARGET crystal_cn POST_BUILD
+            COMMAND ${CMAKE_STRIP} --strip-debug $<TARGET_FILE:crystal_cn>
+            VERBATIM)
+    endif()
+endif()
