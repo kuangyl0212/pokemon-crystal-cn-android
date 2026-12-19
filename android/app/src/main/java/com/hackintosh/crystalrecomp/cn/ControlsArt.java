@@ -40,6 +40,8 @@ public final class ControlsArt {
     private static final int LETTER_B = 0xE65B8CFF;
     private static final int ACCENT_A_PRESSED = 0x8C6E5B5B;
     private static final int ACCENT_B_PRESSED = 0x8C5B8CFF;
+    private static final int LETTER_R2 = 0xE65BD98C;
+    private static final int ACCENT_R2_PRESSED = 0x8C5BD98C;
     private static final int HUB_FILL = 0xE612161C;
     private static final int HUB_STROKE = 0x35FFFFFF;
     private static final int WEDGE_HIGHLIGHT = 0x66FFFFFF;
@@ -51,9 +53,9 @@ public final class ControlsArt {
         return Math.max(1f, Math.min(6f, 0.035f * Math.min(rectW, rectH)));
     }
 
-    /** control: 4=A, 5=B（与 ButtonsLayout 的 id 一致） */
+    /** control: 4=A, 5=B, 8=R2, 9=R2L（与 ButtonsLayout 的 id 一致） */
     public static Shape[] planFace(int control, float[] rect, boolean pressed) {
-        if (control != 4 && control != 5) {
+        if (control != 4 && control != 5 && control != 8 && control != 9) {
             return new Shape[0];
         }
         float x0 = rect[0], y0 = rect[1], w = rect[2], h = rect[3];
@@ -68,7 +70,8 @@ public final class ControlsArt {
         float left = cx - r;
 
         boolean isA = control == 4;
-        int accent = isA ? LETTER_A : LETTER_B;
+        boolean isB = control == 5;
+        int accent = isA ? LETTER_A : isB ? LETTER_B : LETTER_R2;
 
         Shape body = new Shape();
         body.kind = KIND_CIRCLE;
@@ -76,7 +79,7 @@ public final class ControlsArt {
         body.y = bodyY;
         body.w = 2f * r;
         body.h = 2f * r;
-        body.fill = pressed ? (isA ? ACCENT_A_PRESSED : ACCENT_B_PRESSED) : GLASS;
+        body.fill = pressed ? (isA ? ACCENT_A_PRESSED : isB ? ACCENT_B_PRESSED : ACCENT_R2_PRESSED) : GLASS;
         body.stroke = pressed ? accent : STROKE_RING;
         body.strokeWidth = pressed ? 2f * d : d;
         body.shadowDy = band;
@@ -88,7 +91,7 @@ public final class ControlsArt {
         letter.y = y0;
         letter.w = w;
         letter.h = h;
-        letter.text = isA ? "A" : "B";
+        letter.text = isA ? "A" : isB ? "B" : "R2";
         letter.fill = pressed ? LETTER_WHITE : accent;
         letter.textSize = 0.46f * h;
         letter.strokeWidth = 0f;

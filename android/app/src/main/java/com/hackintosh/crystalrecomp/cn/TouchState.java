@@ -6,15 +6,15 @@ import java.util.Map;
 /**
  * 多点触控状态机：热区命中、优先级、引用计数、slop 阈值。
  * 零 Android 依赖，可在纯 JVM 下编译测试。
- * 下标即按钮 id：0=UP, 1=DOWN, 2=LEFT, 3=RIGHT, 4=A, 5=B, 6=START, 7=SELECT。
+ * 下标即按钮 id：0=UP, 1=DOWN, 2=LEFT, 3=RIGHT, 4=A, 5=B, 6=START, 7=SELECT, 8=R2, 9=R2L。
  */
 public class TouchState {
 
-    /** 命中优先级：A, B, START, SELECT, UP, DOWN, LEFT, RIGHT（高优先级先测）。全分支唯一一份。 */
-    public static final int[] PRIORITY = {4, 5, 6, 7, 0, 1, 2, 3};
+    /** 命中优先级：A, B, R2, R2L, START, SELECT, UP, DOWN, LEFT, RIGHT（高优先级先测）。全分支唯一一份。 */
+    public static final int[] PRIORITY = {4, 5, 8, 9, 6, 7, 0, 1, 2, 3};
 
     private final ButtonsLayout.Box[] boxes;
-    private final int[] holdCount = new int[8];
+    private final int[] holdCount = new int[10];
     private final Map<Integer, Integer> pointerToButton = new HashMap<Integer, Integer>();
     private float slopPx = 0f;
 

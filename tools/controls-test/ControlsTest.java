@@ -3,7 +3,7 @@ package com.hackintosh.crystalrecomp.cn;
 public class ControlsTest {
 
     private static final String DEF_STR =
-            "v1|g:0,0|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0";
+            "v1|g:0,0|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0";
 
     private static void close(float a, float b, String what) {
         assert Math.abs(a - b) <= 0.01f : what + ": " + a + " != " + b;
@@ -53,6 +53,15 @@ public class ControlsTest {
         testPillRectHit();
         testPillPlanShapes();
         testPillDragPersist();
+        testR2Geometry();
+        testR2HitMask();
+        testR2FaceArt();
+        testR2DragPersist();
+        testR2LayoutRoundTrip();
+        testR2LeftGeometry();
+        testR2LeftHitMask();
+        testR2LeftDragPersist();
+        testR2LeftFaceArt();
         System.out.println("ALL PASS");
     }
 
@@ -70,9 +79,9 @@ public class ControlsTest {
     private static void testScale() {
         ButtonsLayout.Box[] d = ButtonsLayout.load(DEF_STR).boxes(1620, 1080);
         ButtonsLayout.Box[] b = ButtonsLayout
-                .load("v1|g:0,0|s:1500|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0")
+                .load("v1|g:0,0|s:1500|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0")
                 .boxes(1620, 1080);
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 9; i++) {
             close(b[i].centerX(), d[i].centerX(), "scale cx");
             close(b[i].centerY(), d[i].centerY(), "scale cy");
             close(b[i].radius, d[i].radius * 1.5f, "scale r");
@@ -83,9 +92,9 @@ public class ControlsTest {
     private static void testGroupShift() {
         ButtonsLayout.Box[] d = ButtonsLayout.load(DEF_STR).boxes(1620, 1080);
         ButtonsLayout.Box[] b = ButtonsLayout
-                .load("v1|g:50,-40|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0")
+                .load("v1|g:50,-40|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0")
                 .boxes(1620, 1080);
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 9; i++) {
             close(b[i].centerX(), d[i].centerX() + 54f, "group dx");
             close(b[i].centerY(), d[i].centerY() - 43.2f, "group dy");
         }
@@ -95,13 +104,13 @@ public class ControlsTest {
     private static void testDpadShift() {
         ButtonsLayout.Box[] d = ButtonsLayout.load(DEF_STR).boxes(1620, 1080);
         ButtonsLayout.Box[] b = ButtonsLayout
-                .load("v1|g:0,0|s:1000|d:30,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0")
+                .load("v1|g:0,0|s:1000|d:30,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0")
                 .boxes(1620, 1080);
         for (int i = 0; i < 4; i++) {
             close(b[i].centerX(), d[i].centerX() + 32.4f, "dpad dx");
             close(b[i].centerY(), d[i].centerY(), "dpad dy");
         }
-        for (int i = 4; i < 8; i++) {
+        for (int i = 4; i < 9; i++) {
             close(b[i].centerX(), d[i].centerX(), "key cx");
             close(b[i].centerY(), d[i].centerY(), "key cy");
         }
@@ -111,27 +120,27 @@ public class ControlsTest {
     private static void testSerialize() {
         assert ButtonsLayout.load(DEF_STR).save().equals(DEF_STR);
 
-        String mod = "v1|g:50,-40|s:1250|d:30,-20|A:10,10|B:-5,5|START:0,0|SELECT:0,0|m:1";
+        String mod = "v1|g:50,-40|s:1250|d:30,-20|A:10,10|B:-5,5|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:1";
         assert ButtonsLayout.load(mod).save().equals(mod);
 
         assert ButtonsLayout.load("").save().equals(DEF_STR);
         assert ButtonsLayout.load("@@@###").save().equals(DEF_STR);
         assert ButtonsLayout.load(null).save().equals(DEF_STR);
         assert ButtonsLayout
-                .load("g:0,0|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0")
+                .load("g:0,0|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0")
                 .save().equals(DEF_STR);
 
-        String odd = "v1|g:999,0|s:9999|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:9|x:999";
+        String odd = "v1|g:999,0|s:9999|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:9|x:999";
         assert ButtonsLayout.load(odd).save()
-                .equals("v1|g:300,0|s:1500|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0");
+                .equals("v1|g:300,0|s:1500|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0");
 
-        String neg = "v1|g:0,-999|s:0|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:3";
+        String neg = "v1|g:0,-999|s:0|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:3";
         assert ButtonsLayout.load(neg).save()
-                .equals("v1|g:0,-300|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0");
+                .equals("v1|g:0,-300|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0");
 
-        String oneBad = "v1|g:abc,0|s:1250|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0";
+        String oneBad = "v1|g:abc,0|s:1250|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0";
         assert ButtonsLayout.load(oneBad).save()
-                .equals("v1|g:0,0|s:1250|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0");
+                .equals("v1|g:0,0|s:1250|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0");
     }
 
     private static void testBoxContains() {
@@ -147,8 +156,8 @@ public class ControlsTest {
     // 未使用的盒子放到屏幕外，避免碰巧命中
     private static ButtonsLayout.Box[] emptyBoxes() {
         ButtonsLayout.Box far = new ButtonsLayout.Box(-10000f, -10000f, -9999f, -9999f, 1f);
-        ButtonsLayout.Box[] boxes = new ButtonsLayout.Box[8];
-        for (int i = 0; i < 8; i++) {
+        ButtonsLayout.Box[] boxes = new ButtonsLayout.Box[10];
+        for (int i = 0; i < 10; i++) {
             boxes[i] = far;
         }
         return boxes;
@@ -170,10 +179,10 @@ public class ControlsTest {
         s.cancelAll();
     }
 
-    // 2. 优先级：A > B > START > SELECT > UP > DOWN > LEFT > RIGHT，人工构造重叠框逐对验证
+    // 2. 优先级：A > B > R2 > START > SELECT > UP > DOWN > LEFT > RIGHT，人工构造重叠框逐对验证
     private static void testTouchPriority() {
-        int[][] pairs = {{4, 5}, {4, 0}, {5, 6}, {6, 7}, {7, 0}, {0, 1}, {1, 2}, {2, 3}};
-        int[] expect = {4, 4, 5, 6, 7, 0, 1, 2};
+        int[][] pairs = {{4, 5}, {4, 0}, {5, 6}, {8, 6}, {6, 7}, {7, 0}, {0, 1}, {1, 2}, {2, 3}};
+        int[] expect = {4, 4, 5, 8, 6, 7, 0, 1, 2};
         for (int k = 0; k < pairs.length; k++) {
             ButtonsLayout.Box[] boxes = emptyBoxes();
             boxes[pairs[k][0]] = new ButtonsLayout.Box(0f, 0f, 200f, 200f, 50f);
@@ -304,7 +313,7 @@ public class ControlsTest {
     // 双击/重置：单键或十字偏移归零；全部偏移复位保留档位与模式
     private static void testEditResetKeepsScale() {
         ButtonsLayout l = ButtonsLayout
-                .load("v1|g:50,-40|s:1250|d:30,-20|A:10,10|B:-5,5|START:0,0|SELECT:0,0|m:1");
+                .load("v1|g:50,-40|s:1250|d:30,-20|A:10,10|B:-5,5|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:1");
 
         l.resetControl(4);
         assert l.aDx == 0 && l.aDy == 0;
@@ -364,15 +373,15 @@ public class ControlsTest {
 
     // m:2（极简）load→save roundtrip 等值
     private static void testSerializeMinimalMode() {
-        String minimal = "v1|g:0,0|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:2";
+        String minimal = "v1|g:0,0|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:2";
         assert ButtonsLayout.load(minimal).save().equals(minimal);
     }
 
     // 档位平局边界：1125→1250，1375→1500（以 nearestScale 现有行为固定）
     private static void testScaleBoundary() {
-        String b1125 = "v1|g:0,0|s:1125|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0";
+        String b1125 = "v1|g:0,0|s:1125|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0";
         assert ButtonsLayout.load(b1125).save().contains("s:1250");
-        String b1375 = "v1|g:0,0|s:1375|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0";
+        String b1375 = "v1|g:0,0|s:1375|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0";
         assert ButtonsLayout.load(b1375).save().contains("s:1500");
     }
 
@@ -380,13 +389,13 @@ public class ControlsTest {
     private static void testDpadShiftY() {
         ButtonsLayout.Box[] d = ButtonsLayout.load(DEF_STR).boxes(1620, 1080);
         ButtonsLayout.Box[] b = ButtonsLayout
-                .load("v1|g:0,0|s:1000|d:0,-30|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0")
+                .load("v1|g:0,0|s:1000|d:0,-30|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0")
                 .boxes(1620, 1080);
         for (int i = 0; i < 4; i++) {
             close(b[i].centerX(), d[i].centerX(), "dpad y cx");
             close(b[i].centerY(), d[i].centerY() - 32.4f, "dpad y cy");
         }
-        for (int i = 4; i < 8; i++) {
+        for (int i = 4; i < 9; i++) {
             close(b[i].centerX(), d[i].centerX(), "key cx");
             close(b[i].centerY(), d[i].centerY(), "key cy");
         }
@@ -404,7 +413,7 @@ public class ControlsTest {
     // resetControl 未知 id：不抛异常、不改任何偏移
     private static void testResetControlUnknown() {
         ButtonsLayout l = ButtonsLayout
-                .load("v1|g:50,-40|s:1250|d:30,-20|A:10,10|B:-5,5|START:2,2|SELECT:-3,-3|m:1");
+                .load("v1|g:50,-40|s:1250|d:30,-20|A:10,10|B:-5,5|START:2,2|SELECT:-3,-3|R2:0,0|R2L:0,0|m:1");
         l.resetControl(999);
         l.resetControl(-1);
         assert l.groupDx == 50 && l.groupDy == -40;
@@ -452,7 +461,7 @@ public class ControlsTest {
             for (int s : scales) {
                 for (int[] off : offs) {
                     String str = "v1|g:0,0|s:" + s + "|d:" + off[0] + "," + off[1]
-                            + "|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0";
+                            + "|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0";
                     ButtonsLayout.Box[] b = ButtonsLayout.load(str).boxes(wh[0], wh[1]);
                     float bw = b[3].right - b[2].left;
                     float bh = b[1].bottom - b[0].top;
@@ -471,7 +480,7 @@ public class ControlsTest {
 
     // S4: 偏移原样生效、不被平移钳制；save() 原样回吐 d:-300,-300
     private static void testDpadNoClampRegression() {
-        String str = "v1|g:0,0|s:1000|d:-300,-300|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0";
+        String str = "v1|g:0,0|s:1000|d:-300,-300|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0";
         ButtonsLayout l = ButtonsLayout.load(str);
         ButtonsLayout.Box[] b = l.boxes(1620, 1080);
         // 默认中心 (275.4, 756.0)；偏移 −300‰×1080 = −324px，x/y 同移
@@ -490,7 +499,7 @@ public class ControlsTest {
             for (int s : scales) {
                 for (int[] off : offs) {
                     String str = "v1|g:0,0|s:" + s + "|d:" + off[0] + "," + off[1]
-                            + "|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0";
+                            + "|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0";
                     ButtonsLayout.Box[] b = ButtonsLayout.load(str).boxes(wh[0], wh[1]);
                     float bw = b[3].right - b[2].left;
                     float bh = b[1].bottom - b[0].top;
@@ -640,28 +649,28 @@ public class ControlsTest {
             close(w, 280.8f, "pill w");
             close(w / h, 2.5f, "pill aspect");
             close(b[i].radius, h / 2f, "pill radius");
-            close(b[i].centerY(), 475.2f, "pill cy");
+            close(b[i].centerY(), 421.2f, "pill cy");
         }
         close(b[6].centerX(), 1357.56f, "START cx");
         close(b[6].left, 1217.16f, "START left");
         close(b[6].right, 1497.96f, "START right");
-        close(b[6].top, 419.04f, "START top");
-        close(b[6].bottom, 531.36f, "START bottom");
+        close(b[6].top, 365.04f, "START top");
+        close(b[6].bottom, 477.36f, "START bottom");
         close(b[7].centerX(), 210.6f, "SELECT cx");
         close(b[7].left, 70.2f, "SELECT left");
         close(b[7].right, 351.0f, "SELECT right");
-        close(b[7].top, 419.04f, "SELECT top");
-        close(b[7].bottom, 531.36f, "SELECT bottom");
+        close(b[7].top, 365.04f, "SELECT top");
+        close(b[7].bottom, 477.36f, "SELECT bottom");
     }
 
     // S5: scale 1250/1500 高宽按比例放大；addKeyOffset 后中心按 dx*h/1000、dy*h/1000 精确平移，尺寸不变
     private static void testPillScaleAndOffset() {
         ButtonsLayout.Box[] d = ButtonsLayout.load(DEF_STR).boxes(1620, 1080);
         ButtonsLayout.Box[] m = ButtonsLayout
-                .load("v1|g:0,0|s:1250|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0")
+                .load("v1|g:0,0|s:1250|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0")
                 .boxes(1620, 1080);
         ButtonsLayout.Box[] l = ButtonsLayout
-                .load("v1|g:0,0|s:1500|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0")
+                .load("v1|g:0,0|s:1500|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|R2:0,0|R2L:0,0|m:0")
                 .boxes(1620, 1080);
         for (int i = 6; i < 8; i++) {
             close(m[i].bottom - m[i].top, (d[i].bottom - d[i].top) * 1.25f, "pill h 1250");
@@ -736,5 +745,165 @@ public class ControlsTest {
         }
         assert saved.contains("|START:25,-15");
         assert saved.contains("|SELECT:-10,20");
+    }
+
+    // R2：默认几何固定在 A/B 上方，A/B 与十字不动；START/SELECT 上移 50‰
+    private static void testR2Geometry() {
+        ButtonsLayout.Box[] b = ButtonsLayout.load(DEF_STR).boxes(1620, 1080);
+        assert b.length == 10;
+        close(b[8].centerX(), 1357.56f, "R2 cx");
+        close(b[8].centerY(), 556.2f, "R2 cy");
+        close(b[8].radius, 54f, "R2 r");
+        assert b[8].centerY() < b[4].centerY() : "R2 above A center";
+        assert b[8].centerY() < b[5].centerY() : "R2 above B center";
+        assert b[8].bottom < b[4].top : "R2 above A box";
+        assert b[8].bottom < b[5].top : "R2 above B box";
+        close(b[4].centerX(), 1458f, "A cx unchanged");
+        close(b[4].centerY(), 712.8f, "A cy unchanged");
+        close(b[6].centerY(), 421.2f, "START moved up");
+        close(b[7].centerY(), 421.2f, "SELECT moved up");
+        assert b[6].bottom < b[8].top : "START above R2";
+    }
+
+    // R2：命中置位 bit8、抬起清零；不随 SELECT 单键偏移移动，但随整组平移
+    private static void testR2HitMask() {
+        ButtonsLayout.Box[] boxes = emptyBoxes();
+        boxes[8] = new ButtonsLayout.Box(100f, 100f, 300f, 300f, 100f);
+        TouchState s = new TouchState(boxes);
+        assert s.down(0, 200f, 200f) == 8;
+        assert (s.pressedMask() & (1 << 8)) != 0;
+        assert s.up(0) == 8;
+        assert s.pressedMask() == 0;
+
+        ButtonsLayout l = ButtonsLayout.load(DEF_STR);
+        l.addKeyOffset(7, 30, -20);
+        ButtonsLayout.Box[] moved = l.boxes(1620, 1080);
+        close(moved[8].centerX(), 1357.56f, "R2 fixed x");
+        close(moved[8].centerY(), 556.2f, "R2 fixed y");
+        close(moved[7].centerX(), 243.0f, "SELECT moved");
+        TouchState real = new TouchState(moved);
+        assert real.down(0, 1357.56f, 556.2f) == 8;
+
+        ButtonsLayout g = ButtonsLayout.load(DEF_STR);
+        g.addGroupOffset(50, -40);
+        ButtonsLayout.Box[] gb = g.boxes(1620, 1080);
+        close(gb[8].centerX(), 1357.56f + 54f, "R2 group dx");
+        close(gb[8].centerY(), 556.2f - 43.2f, "R2 group dy");
+    }
+
+    // R2：planFace(8) 产出 2 个形状，标签为 "R2"，强调色与 A/B 不同
+    private static void testR2FaceArt() {
+        ControlsArt.Shape[] s = ControlsArt.planFace(8, new float[]{0f, 0f, 180f, 180f}, false);
+        assert s.length == 2;
+        assert "R2".equals(s[1].text);
+        assert s[1].fill != 0xE66E5B5B && s[1].fill != 0xE65B8CFF;
+        ControlsArt.Shape[] p = ControlsArt.planFace(8, new float[]{0f, 0f, 180f, 180f}, true);
+        assert p.length == 2;
+        assert "R2".equals(p[1].text);
+        assert p[0].fill != 0x8C6E5B5B && p[0].fill != 0x8C5B8CFF;
+    }
+
+    // R2：单键拖动写入独立偏移，save 含 |R2:dx,dy，load 回读等同，双击复位归零
+    private static void testR2DragPersist() {
+        ButtonsLayout o = ButtonsLayout.load(DEF_STR);
+        ButtonsLayout.Box[] base = o.boxes(1620, 1080);
+        o.addKeyOffset(8, 25, -15);
+        ButtonsLayout.Box[] moved = o.boxes(1620, 1080);
+        close(moved[8].centerX(), base[8].centerX() + 27f, "R2 drag dx");
+        close(moved[8].centerY(), base[8].centerY() - 16.2f, "R2 drag dy");
+        close(moved[8].radius, base[8].radius, "R2 drag radius");
+
+        String saved = o.save();
+        assert saved.contains("|R2:25,-15") : "save: " + saved;
+        ButtonsLayout r = ButtonsLayout.load(saved);
+        ButtonsLayout.Box[] after = r.boxes(1620, 1080);
+        close(after[8].left, moved[8].left, "R2 persist left");
+        close(after[8].top, moved[8].top, "R2 persist top");
+        close(after[8].right, moved[8].right, "R2 persist right");
+        close(after[8].bottom, moved[8].bottom, "R2 persist bottom");
+
+        o.resetControl(8);
+        ButtonsLayout.Box[] reset = o.boxes(1620, 1080);
+        close(reset[8].centerX(), base[8].centerX(), "R2 reset cx");
+        close(reset[8].centerY(), base[8].centerY(), "R2 reset cy");
+    }
+
+    // R2：带偏移的 v1 串原样回吐；旧串缺 R2 时默认 0,0
+    private static void testR2LayoutRoundTrip() {
+        assert ButtonsLayout.load(DEF_STR).save().equals(DEF_STR);
+        String mod = "v1|g:50,-40|s:1250|d:30,-20|A:10,10|B:-5,5|START:0,0|SELECT:0,0|R2:12,-34|R2L:0,0|m:1";
+        assert ButtonsLayout.load(mod).save().equals(mod);
+        String legacy = "v1|g:0,0|s:1000|d:0,0|A:0,0|B:0,0|START:0,0|SELECT:0,0|m:0";
+        assert ButtonsLayout.load(legacy).save().equals(DEF_STR);
+    }
+
+    // R2L：左侧 R2 默认几何 170‰/492‰/50‰，位于 SELECT 下方与十字上方，右侧 R2 不变
+    private static void testR2LeftGeometry() {
+        ButtonsLayout.Box[] b = ButtonsLayout.load(DEF_STR).boxes(1620, 1080);
+        assert b.length == 10 : "boxes length: " + b.length;
+        close(b[9].centerX(), 275.4f, "R2L cx");
+        close(b[9].centerY(), 531.36f, "R2L cy");
+        close(b[9].radius, 54f, "R2L r");
+        assert b[9].top >= b[7].bottom - 0.01f : "R2L below SELECT";
+        assert b[9].bottom < b[0].top : "R2L above D-pad";
+        close(b[8].centerX(), 1357.56f, "R2 cx unchanged");
+        close(b[8].centerY(), 556.2f, "R2 cy unchanged");
+        close(b[8].radius, 54f, "R2 r unchanged");
+    }
+
+    // R2L：命中置位 bit9、抬起清零；真实默认布局下可命中
+    private static void testR2LeftHitMask() {
+        ButtonsLayout.Box[] boxes = new ButtonsLayout.Box[10];
+        ButtonsLayout.Box far = new ButtonsLayout.Box(-10000f, -10000f, -9999f, -9999f, 1f);
+        for (int i = 0; i < boxes.length; i++) {
+            boxes[i] = far;
+        }
+        boxes[9] = new ButtonsLayout.Box(100f, 100f, 300f, 300f, 100f);
+        TouchState s = new TouchState(boxes);
+        assert s.down(0, 200f, 200f) == 9;
+        assert (s.pressedMask() & (1 << 9)) != 0;
+        assert s.up(0) == 9;
+        assert s.pressedMask() == 0;
+
+        TouchState real = new TouchState(ButtonsLayout.load(DEF_STR).boxes(1620, 1080));
+        assert real.down(0, 275.4f, 531.36f) == 9;
+    }
+
+    // R2L：拖动写入独立偏移；save 含 |R2L:25,-15；load(save()) 回读等同；双击复位归零
+    private static void testR2LeftDragPersist() {
+        ButtonsLayout o = ButtonsLayout.load(DEF_STR);
+        ButtonsLayout.Box[] base = o.boxes(1620, 1080);
+        o.addKeyOffset(9, 25, -15);
+        ButtonsLayout.Box[] moved = o.boxes(1620, 1080);
+        close(moved[9].centerX(), base[9].centerX() + 27f, "R2L drag dx");
+        close(moved[9].centerY(), base[9].centerY() - 16.2f, "R2L drag dy");
+        close(moved[9].radius, base[9].radius, "R2L drag radius");
+        close(moved[8].centerX(), base[8].centerX(), "R2 unchanged by R2L drag");
+        close(moved[0].centerX(), base[0].centerX(), "D-pad unchanged by R2L drag");
+
+        String saved = o.save();
+        assert saved.contains("|R2L:25,-15") : "save: " + saved;
+        ButtonsLayout.Box[] after = ButtonsLayout.load(saved).boxes(1620, 1080);
+        close(after[9].left, moved[9].left, "R2L persist left");
+        close(after[9].top, moved[9].top, "R2L persist top");
+        close(after[9].right, moved[9].right, "R2L persist right");
+        close(after[9].bottom, moved[9].bottom, "R2L persist bottom");
+
+        o.resetControl(9);
+        ButtonsLayout.Box[] reset = o.boxes(1620, 1080);
+        close(reset[9].centerX(), base[9].centerX(), "R2L reset cx");
+        close(reset[9].centerY(), base[9].centerY(), "R2L reset cy");
+    }
+
+    // R2L：planFace(9) 与右侧 R2 同标签、同强调色
+    private static void testR2LeftFaceArt() {
+        ControlsArt.Shape[] s = ControlsArt.planFace(9, new float[]{0f, 0f, 180f, 180f}, false);
+        assert s.length == 2;
+        assert "R2".equals(s[1].text);
+        assert s[1].fill == 0xE65BD98C;
+        ControlsArt.Shape[] p = ControlsArt.planFace(9, new float[]{0f, 0f, 180f, 180f}, true);
+        assert p.length == 2;
+        assert "R2".equals(p[1].text);
+        assert p[0].fill == 0x8C5BD98C;
     }
 }

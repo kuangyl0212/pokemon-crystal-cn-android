@@ -16,7 +16,7 @@ import org.libsdl.app.SDLActivity;
 
 /**
  * 屏幕虚拟手柄：消费 {@link ButtonsLayout} 几何与 {@link TouchState} 多点状态机，
- * 把触摸翻译成运行时绑定的 Android 键码（方向键 / Z / X / Enter / Del）。
+ * 把触摸翻译成运行时绑定的 Android 键码（方向键 / Z / X / Enter / Del / Tab）。
  *
  * 按键收发只认 {@link TouchState#pressedMask()}（R15）：本 View 自己记 lastSentMask，
  * 每次状态机调用后比较掩码，0→1 发 keydown，1→0 发 keyup；不维护第二套指针表。
@@ -34,11 +34,13 @@ public final class TouchOverlay extends View {
             KeyEvent.KEYCODE_Z,
             KeyEvent.KEYCODE_X,
             KeyEvent.KEYCODE_ENTER,
-            KeyEvent.KEYCODE_DEL
+            KeyEvent.KEYCODE_DEL,
+            KeyEvent.KEYCODE_TAB,
+            KeyEvent.KEYCODE_TAB
     };
 
     private static final String[] LABELS = new String[]{
-            "▲", "▼", "◀", "▶", "A", "B", "START", "SELECT"
+            "▲", "▼", "◀", "▶", "A", "B", "START", "SELECT", "R2", "R2"
     };
 
     private static final int START_ID = 6;
@@ -86,7 +88,7 @@ public final class TouchOverlay extends View {
     private float longPressDownX;
     private float longPressDownY;
 
-    // 编辑态拖动记账：dragControl 为 -1 整组，0..7 控件。
+    // 编辑态拖动记账：dragControl 为 -1 整组，0..9 控件。
     private int dragPointerId = -1;
     private int dragControl = -2;
     private float dragDownX;
@@ -196,7 +198,7 @@ public final class TouchOverlay extends View {
             if (i < 4) {
                 continue;
             }
-            if (i == 4 || i == 5) {
+            if (i == 4 || i == 5 || i == 8 || i == 9) {
                 drawFace(canvas, i, box, pressed, minimal, alpha);
             } else {
                 drawPill(canvas, i, box, pressed, minimal, alpha);
@@ -677,20 +679,39 @@ public final class TouchOverlay extends View {
     /** R15：按掩码差量发键；haptic 仅在新按下（DOWN 类）时触发一次。 */
     private void syncKeys(boolean haptic) {
         int mask = touchState.pressedMask();
-        int down = mask & ~lastSentMask;
-        int up = lastSentMask & ~mask;
+        int nextSentMask = 0;
         for (int i = 0; i < KEYCODES.length; i++) {
-            if ((down & (1 << i)) != 0) {
+            boolean duplicate = false;
+            for (int j = 0; j < i; j++) {
+                if (KEYCODES[j] == KEYCODES[i]) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (duplicate) {
+                continue;
+            }
+            boolean pressed = false;
+            for (int j = 0; j < KEYCODES.length; j++) {
+                if (KEYCODES[j] == KEYCODES[i] && (mask & (1 << j)) != 0) {
+                    pressed = true;
+                    break;
+                }
+            }
+            if (pressed) {
+                nextSentMask |= 1 << i;
+            }
+            boolean sent = (lastSentMask & (1 << i)) != 0;
+            if (pressed && !sent) {
                 SDLActivity.onNativeKeyDown(KEYCODES[i]);
                 if (haptic) {
                     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 }
-            }
-            if ((up & (1 << i)) != 0) {
+            } else if (!pressed && sent) {
                 SDLActivity.onNativeKeyUp(KEYCODES[i]);
             }
         }
-        lastSentMask = mask;
+        lastSentMask = nextSentMask;
     }
 
     /** 手柄输入后 1500ms 内整体压暗到 0.15（自动模式），超时由定时任务重绘恢复。 */

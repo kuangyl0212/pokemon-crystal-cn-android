@@ -2,15 +2,15 @@ package com.hackintosh.crystalrecomp.cn;
 
 /**
  * 虚拟按键布局模型。零 Android 依赖，可在纯 JVM 下编译测试。
- * 数组下标即按钮 id：0=UP, 1=DOWN, 2=LEFT, 3=RIGHT, 4=A, 5=B, 6=START, 7=SELECT。
+ * 数组下标即按钮 id：0=UP, 1=DOWN, 2=LEFT, 3=RIGHT, 4=A, 5=B, 6=START, 7=SELECT, 8=R2, 9=R2L。
  */
 public class ButtonsLayout {
 
     // 默认几何（千分比；x 以屏宽为基准，y/半径以屏高为基准）
     // 下标 0..3 的十字位置不再读这两组数组：十字由单中心 + 横纵同取屏高的半展生成。
-    private static final int[] DEF_CX = {130, 130, 35, 225, 900, 775, 838, 130};
-    private static final int[] DEF_CY = {605, 795, 700, 700, 660, 800, 440, 440};
-    private static final int[] DEF_R = {62, 62, 62, 62, 85, 85, 52, 52};
+    private static final int[] DEF_CX = {130, 130, 35, 225, 900, 775, 838, 130, 838, 170};
+    private static final int[] DEF_CY = {605, 795, 700, 700, 660, 800, 390, 390, 515, 492};
+    private static final int[] DEF_R = {62, 62, 62, 62, 85, 85, 52, 52, 50, 50};
 
     // 十字中心：x 按屏宽 170‰，y 按屏高 700‰；半展 95‰ 按屏高，横纵共用。
     private static final int DPAD_CX_PERMILLE = 170;
@@ -35,12 +35,16 @@ public class ButtonsLayout {
     public int startDy = 0;
     public int selectDx = 0;
     public int selectDy = 0;
+    public int r2Dx = 0;
+    public int r2Dy = 0;
+    public int r2lDx = 0;
+    public int r2lDy = 0;
     public int mode = 0;
 
     /** 计算各按钮视觉圆的外接方框（未含 12% 外扩）。 */
     public Box[] boxes(int w, int h) {
-        Box[] out = new Box[8];
-        for (int i = 0; i < 8; i++) {
+        Box[] out = new Box[10];
+        for (int i = 0; i < 10; i++) {
             int keyDx;
             int keyDy;
             if (i < 4) {
@@ -51,6 +55,8 @@ public class ButtonsLayout {
                     case 4: keyDx = aDx; keyDy = aDy; break;
                     case 5: keyDx = bDx; keyDy = bDy; break;
                     case 6: keyDx = startDx; keyDy = startDy; break;
+                    case 8: keyDx = r2Dx; keyDy = r2Dy; break;
+                    case 9: keyDx = r2lDx; keyDy = r2lDy; break;
                     default: keyDx = selectDx; keyDy = selectDy; break;
                 }
             }
@@ -126,6 +132,14 @@ public class ButtonsLayout {
                 selectDx = clampOffset(selectDx + dx);
                 selectDy = clampOffset(selectDy + dy);
                 break;
+            case 8:
+                r2Dx = clampOffset(r2Dx + dx);
+                r2Dy = clampOffset(r2Dy + dy);
+                break;
+            case 9:
+                r2lDx = clampOffset(r2lDx + dx);
+                r2lDy = clampOffset(r2lDy + dy);
+                break;
             default:
                 dpadDx = clampOffset(dpadDx + dx);
                 dpadDy = clampOffset(dpadDy + dy);
@@ -153,6 +167,12 @@ public class ButtonsLayout {
             case 7:
                 selectDx = 0; selectDy = 0;
                 break;
+            case 8:
+                r2Dx = 0; r2Dy = 0;
+                break;
+            case 9:
+                r2lDx = 0; r2lDy = 0;
+                break;
             default:
                 break;
         }
@@ -166,6 +186,8 @@ public class ButtonsLayout {
         bDx = 0; bDy = 0;
         startDx = 0; startDy = 0;
         selectDx = 0; selectDy = 0;
+        r2Dx = 0; r2Dy = 0;
+        r2lDx = 0; r2lDy = 0;
     }
 
     /** 像素位移→千分比：Math.round(px*1000/dim)（x 传屏宽，y 传屏高）。 */
@@ -182,6 +204,8 @@ public class ButtonsLayout {
                 + "|B:" + bDx + "," + bDy
                 + "|START:" + startDx + "," + startDy
                 + "|SELECT:" + selectDx + "," + selectDy
+                + "|R2:" + r2Dx + "," + r2Dy
+                + "|R2L:" + r2lDx + "," + r2lDy
                 + "|m:" + mode;
     }
 
@@ -238,6 +262,18 @@ public class ButtonsLayout {
                 if (pair != null) {
                     layout.selectDx = clampOffset(pair[0]);
                     layout.selectDy = clampOffset(pair[1]);
+                }
+            } else if (key.equals("R2")) {
+                int[] pair = parsePair(val);
+                if (pair != null) {
+                    layout.r2Dx = clampOffset(pair[0]);
+                    layout.r2Dy = clampOffset(pair[1]);
+                }
+            } else if (key.equals("R2L")) {
+                int[] pair = parsePair(val);
+                if (pair != null) {
+                    layout.r2lDx = clampOffset(pair[0]);
+                    layout.r2lDy = clampOffset(pair[1]);
                 }
             } else if (key.equals("s")) {
                 Integer v = parseInt(val);
